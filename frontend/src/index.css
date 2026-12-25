@@ -1,0 +1,62 @@
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+code {
+  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
+    monospace;
+}
+
+.nav-link{
+  margin-left: 40px;
+}
+
+.footer-links a {
+    text-decoration: none;
+    color: grey;
+}
+
+.footer-links a:hover {
+    color: #387ed1;
+}
+
+#supportHero {
+  background-color: rgb(56, 126, 209);
+  color: white;
+}
+
+#supportHero a {
+  color: white;
+}
+
+#supportWrapper {
+  display: Flex;
+  justify-content: space-between;
+  margin: 0 150px;
+}
+
+#supportHero input {
+  padding: 20px 50px;
+  width: 90%;
+  font-size: 20px;
+  border-radius: 10px;
+  border: none;
+}
+
+#searchBar {
+  width: 40%;
+  margin-left: 115px;
+}
+
+#searchBar a {
+  margin-right: 20px;
+}
+
+#featured {
+  margin-left: 20px;
+}
