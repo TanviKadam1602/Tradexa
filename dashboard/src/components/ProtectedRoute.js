@@ -13,7 +13,7 @@ function ProtectedRoute({ children }) {
                 setIsAuthenticated(true);
             })
             .catch(() => {
-                window.location.replace("http://localhost:3000/login");
+                window.location.replace("https://tradexa-frontend-vcx4.onrender.com/login");
             });
     }, []);
 
