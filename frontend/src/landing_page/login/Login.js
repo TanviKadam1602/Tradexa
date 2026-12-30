@@ -16,7 +16,7 @@ function Login() {
                 password,
             });
 
-            window.location.href = "http://localhost:3001";
+            window.location.href = "https://tradexa-dashboard-554v.onrender.com";
 
         } catch (error) {
             alert(error.response?.data?.message || "Login failed");
