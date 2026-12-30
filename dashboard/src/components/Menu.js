@@ -44,14 +44,14 @@ const Menu = () => {
       .toUpperCase();
   };
 
-  const handleLogout = async () => {
+const handleLogout = async () => {
     try {
-      await api.post("/logout");
-      window.location.replace("http://localhost:3000/login");
+        await api.post("/logout");
+        window.location.replace("https://tradexa-frontend-vcx4.onrender.com/login");
     } catch (error) {
-      alert("Logout failed. Please try again.");
+        alert("Logout failed. Please try again.");
     }
-  };
+};
 
   const menuClass = "menu";
   const activeMenuClass = "menu selected";
