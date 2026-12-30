@@ -2,24 +2,33 @@ require("dotenv").config();
 
 const express = require("express");
 const mongoose = require("mongoose");
+const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
 
 const bodyParser = require("body-parser");
 const cors = require("cors");
-
+const cookieParser = require("cookie-parser");
 
 const { HoldingsModel } = require("./model/HoldingsModel");
 const { PositionsModel } = require("./model/PositionsModel");
-const {OrdersModel} = require("./model/OrdersModel");
+const { OrdersModel } = require("./model/OrdersModel");
+const { UserModel } = require("./model/UserModel");
+
+const { authMiddleware } = require("./middleware/authMiddleware");
 
 const PORT = process.env.PORT || 3002;
 const uri = process.env.MONGO_URL;
 
 const app = express();
 
-app.use(cors());
+app.use(cors({
+    origin: ["http://localhost:3000", "http://localhost:3001"],
+    credentials: true,
+}));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(bodyParser.json());
+app.use(cookieParser());
 
 // app.get("/addHoldings", async (req, res) => {
 //   let tempHoldings = [
@@ -190,13 +199,13 @@ app.use(bodyParser.json());
 //   res.send("Done!");
 // });
 
-app.get('/allHoldings', async(req, res)=>{
+app.get("/allHoldings", async (req, res) => {
   let allHoldings = await HoldingsModel.find({});
 
   res.json(allHoldings);
 });
 
-app.get('/allPositions', async(req, res)=>{
+app.get("/allPositions", async (req, res) => {
   let allPositions = await PositionsModel.find({});
 
   res.json(allPositions);
@@ -213,7 +222,12 @@ app.post("/newOrder", async (req, res) => {
       });
     }
 
-    if (qty <= 0 || price <= 0 || !Number.isFinite(Number(qty)) || !Number.isFinite(Number(price))) {
+    if (
+      qty <= 0 ||
+      price <= 0 ||
+      !Number.isFinite(Number(qty)) ||
+      !Number.isFinite(Number(price))
+    ) {
       return res.status(400).json({
         message: "Quantity and price must be positive numbers",
       });
@@ -230,7 +244,6 @@ app.post("/newOrder", async (req, res) => {
 
     // 3. BUY logic
     if (mode === "BUY") {
-
       if (holding) {
         // Calculate new average purchase price
         const newQty = holding.qty + Number(qty);
@@ -243,7 +256,6 @@ app.post("/newOrder", async (req, res) => {
         holding.price = Number(price);
 
         await holding.save();
-
       } else {
         // Create a new holding
         holding = new HoldingsModel({
@@ -261,7 +273,6 @@ app.post("/newOrder", async (req, res) => {
 
     // 4. SELL logic
     else if (mode === "SELL") {
-
       // Check whether stock exists
       if (!holding) {
         return res.status(400).json({
@@ -300,7 +311,6 @@ app.post("/newOrder", async (req, res) => {
     res.status(201).json({
       message: `${mode} order successful`,
     });
-
   } catch (error) {
     console.log(error);
 
@@ -311,9 +321,126 @@ app.post("/newOrder", async (req, res) => {
 });
 
 app.get("/allOrders", async (req, res) => {
-    let allOrders = await OrdersModel.find({});
+  let allOrders = await OrdersModel.find({});
 
-    res.json(allOrders);
+  res.json(allOrders);
+});
+
+app.post("/signup", async (req, res) => {
+  try {
+    const { fullName, email, password } = req.body;
+
+    // Check if all fields are provided
+    if (!fullName || !email || !password) {
+      return res.status(400).json({
+        message: "All fields are required",
+      });
+    }
+
+    // Check if user already exists
+    const existingUser = await UserModel.findOne({ email });
+
+    if (existingUser) {
+      return res.status(409).json({
+        message: "Email already registered",
+      });
+    }
+
+    // Hash the password
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    // Create new user
+    const newUser = new UserModel({
+      fullName,
+      email,
+      password: hashedPassword,
+    });
+
+    await newUser.save();
+
+    res.status(201).json({
+      message: "User registered successfully",
+    });
+  } catch (error) {
+    console.log("Signup error:", error);
+
+    res.status(500).json({
+      message: "Something went wrong during signup",
+    });
+  }
+});
+
+app.post("/login", async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    // Check if all fields are provided
+    if (!email || !password) {
+      return res.status(400).json({
+        message: "Email and password are required",
+      });
+    }
+
+    // Find user using email
+    const user = await UserModel.findOne({ email });
+
+    if (!user) {
+      return res.status(404).json({
+        message: "User not found",
+      });
+    }
+
+    // Compare entered password with hashed password
+    const isPasswordCorrect = await bcrypt.compare(password, user.password);
+
+    if (!isPasswordCorrect) {
+      return res.status(401).json({
+        message: "Invalid email or password",
+      });
+    }
+
+    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
+      expiresIn: "1d",
+    });
+
+    // Store JWT in an HttpOnly cookie
+    res.cookie("token", token, {
+      httpOnly: true,
+      secure: false, // true in production with HTTPS
+      sameSite: "lax",
+      maxAge: 24 * 60 * 60 * 1000, // 1 day
+    });
+
+    // Login successful
+    res.status(200).json({
+      message: "Login successful",
+    });
+  } catch (error) {
+    console.log("Login error:", error);
+
+    res.status(500).json({
+      message: "Something went wrong during login",
+    });
+  }
+});
+
+app.get("/profile", authMiddleware, (req, res) => {
+  res.status(200).json({
+    message: "Authenticated successfully",
+    user: req.user,
+  });
+});
+
+app.post("/logout", (req, res) => {
+    res.clearCookie("token", {
+        httpOnly: true,
+        secure: false,
+        sameSite: "lax",
+    });
+
+    res.status(200).json({
+        message: "Logged out successfully",
+    });
 });
 
 app.listen(PORT, () => {
