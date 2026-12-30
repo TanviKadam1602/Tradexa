@@ -7,6 +7,7 @@ const GeneralContext = React.createContext({
     closeBuyWindow: () => {},
     refreshHoldings: () => {},
     holdingsRefresh: 0,
+    fundsRefresh: 0,
 });
 
 export const GeneralContextProvider = (props) => {
@@ -15,6 +16,7 @@ export const GeneralContextProvider = (props) => {
     const [selectedMode, setSelectedMode] = useState("");
 
     const [holdingsRefresh, setHoldingsRefresh] = useState(0);
+    const [fundsRefresh, setFundsRefresh] = useState(0);
 
     const handleOpenOrderWindow = (uid, mode) => {
         setIsBuyWindowOpen(true);
@@ -32,6 +34,10 @@ export const GeneralContextProvider = (props) => {
         setHoldingsRefresh((prev) => prev + 1);
     };
 
+    const refreshFunds = () => {
+        setFundsRefresh((prev) => prev + 1);
+    };
+
     return (
         <GeneralContext.Provider
             value={{
@@ -39,6 +45,8 @@ export const GeneralContextProvider = (props) => {
                 closeBuyWindow: handleCloseBuyWindow,
                 refreshHoldings: refreshHoldings,
                 holdingsRefresh: holdingsRefresh,
+                refreshFunds: refreshFunds,
+                fundsRefresh: fundsRefresh,
             }}
         >
             {props.children}

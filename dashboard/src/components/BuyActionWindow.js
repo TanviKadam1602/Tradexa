@@ -1,33 +1,30 @@
-
 import React, { useState, useContext } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
+import api from "../api";
 
 import GeneralContext from "./GeneralContext";
 import "./BuyActionWindow.css";
 
 const BuyActionWindow = ({ uid, mode }) => {
-  const { closeBuyWindow, refreshHoldings } = useContext(GeneralContext);
+  const { closeBuyWindow, refreshHoldings, refreshFunds } = useContext(GeneralContext);
 
   const [stockQuantity, setStockQuantity] = useState(1);
   const [stockPrice, setStockPrice] = useState(0.0);
 
   const handleBuyClick = async () => {
     try {
-      const response = await axios.post(
-        "http://localhost:3002/newOrder",
-        {
-          name: uid,
-          qty: Number(stockQuantity),
-          price: Number(stockPrice),
-          mode: mode,
-        }
-      );
+      const response = await api.post("/newOrder", {
+        name: uid,
+        qty: Number(stockQuantity),
+        price: Number(stockPrice),
+        mode: mode,
+      });
 
       alert(response.data.message);
       refreshHoldings();
+      refreshFunds();
       closeBuyWindow();
-
     } catch (error) {
       alert(error.response?.data?.message || "Something went wrong");
     }

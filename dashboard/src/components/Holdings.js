@@ -2,6 +2,7 @@ import React, { useState, useEffect, useContext } from "react";
 
 import GeneralContext from "./GeneralContext";
 import axios from 'axios';
+import api from "../api";
 import { VerticalGraph } from "./VerticalGraph";
 
 // import { holdings } from "../data/data";
@@ -12,7 +13,7 @@ const Holdings = () => {
   const { holdingsRefresh } = useContext(GeneralContext);
 
   useEffect(() => {
-    axios.get("http://localhost:3002/allHoldings").then((res)=>{
+    api.get("/allHoldings").then((res)=>{
       setAllHoldings(res.data);
     });
   }, [holdingsRefresh]);

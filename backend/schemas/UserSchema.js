@@ -18,6 +18,11 @@ const UserSchema = new Schema({
         required: true,
     },
 
+    balance: {
+        type: Number,
+        default: 50000,
+    },
+
 }, { timestamps: true });
 
 module.exports = { UserSchema };

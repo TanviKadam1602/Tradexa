@@ -1,24 +1,52 @@
-import React, { useState } from "react";
-import api from "../api";
 
+import React, { useState, useEffect } from "react";
+import api from "../api";
 import { Link } from "react-router-dom";
 
 const Menu = () => {
   const [selectedMenu, setSelectedMenu] = useState(0);
   const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
 
+  const [user, setUser] = useState(null);
+
+  // Fetch logged-in user's details
+  useEffect(() => {
+    const fetchProfile = async () => {
+      try {
+        const response = await api.get("/profile");
+        setUser(response.data.user);
+      } catch (error) {
+        console.log("Error fetching profile:", error);
+      }
+    };
+
+    fetchProfile();
+  }, []);
+
   const handleMenuClick = (index) => {
     setSelectedMenu(index);
   };
 
-  const handleProfileClick = (index) => {
+  const handleProfileClick = () => {
     setIsProfileDropdownOpen(!isProfileDropdownOpen);
+  };
+
+  // Generate initials from full name
+  const getInitials = (name) => {
+    if (!name) return "U";
+
+    return name
+      .trim()
+      .split(/\s+/)
+      .map((word) => word[0])
+      .slice(0, 2)
+      .join("")
+      .toUpperCase();
   };
 
   const handleLogout = async () => {
     try {
       await api.post("/logout");
-
       window.location.replace("http://localhost:3000/login");
     } catch (error) {
       alert("Logout failed. Please try again.");
@@ -30,80 +58,48 @@ const Menu = () => {
 
   return (
     <div className="menu-container">
-      <img src="logo.png" style={{ width: "50px" }} />
+      <img src="logo.png" style={{ width: "50px" }} alt="Tradexa" />
+
       <div className="menus">
         <ul>
-          <li>
-            <Link
-              style={{ textDecoration: "None" }}
-              to="/"
-              onClick={() => handleMenuClick(0)}
-            >
-              <p className={selectedMenu === 0 ? activeMenuClass : menuClass}>
-                Dashboard
-              </p>
-            </Link>
-          </li>
-          <li>
-            <Link
-              style={{ textDecoration: "None" }}
-              to="/orders"
-              onClick={() => handleMenuClick(1)}
-            >
-              <p className={selectedMenu === 1 ? activeMenuClass : menuClass}>
-                Orders
-              </p>
-            </Link>
-          </li>
-          <li>
-            <Link
-              style={{ textDecoration: "None" }}
-              to="/holdings"
-              onClick={() => handleMenuClick(2)}
-            >
-              <p className={selectedMenu === 2 ? activeMenuClass : menuClass}>
-                Holdings
-              </p>
-            </Link>
-          </li>
-          <li>
-            <Link
-              style={{ textDecoration: "None" }}
-              to="/positions"
-              onClick={() => handleMenuClick(3)}
-            >
-              <p className={selectedMenu === 3 ? activeMenuClass : menuClass}>
-                Positions
-              </p>
-            </Link>
-          </li>
-          <li>
-            <Link
-              style={{ textDecoration: "None" }}
-              to="/funds"
-              onClick={() => handleMenuClick(4)}
-            >
-              <p className={selectedMenu === 4 ? activeMenuClass : menuClass}>
-                Funds
-              </p>
-            </Link>
-          </li>
-          <li>
-            <Link
-              style={{ textDecoration: "None" }}
-              to="/apps"
-              onClick={() => handleMenuClick(5)}
-            >
-              <p className={selectedMenu === 5 ? activeMenuClass : menuClass}>
-                Apps
-              </p>
-            </Link>
-          </li>
+          {[
+            { name: "Dashboard", path: "/", index: 0 },
+            { name: "Orders", path: "/orders", index: 1 },
+            { name: "Holdings", path: "/holdings", index: 2 },
+            { name: "Positions", path: "/positions", index: 3 },
+            { name: "Funds", path: "/funds", index: 4 },
+            { name: "Apps", path: "/apps", index: 5 },
+          ].map((item) => (
+            <li key={item.index}>
+              <Link
+                style={{ textDecoration: "none" }}
+                to={item.path}
+                onClick={() => handleMenuClick(item.index)}
+              >
+                <p
+                  className={
+                    selectedMenu === item.index
+                      ? activeMenuClass
+                      : menuClass
+                  }
+                >
+                  {item.name}
+                </p>
+              </Link>
+            </li>
+          ))}
         </ul>
+
         <hr />
+
         <div className="profile" onClick={handleProfileClick}>
-          <div className="avatar">ZU</div>
-          <p className="username">USERID</p>
+          <div className="avatar">
+            {getInitials(user?.fullName)}
+          </div>
+
+          <p className="username">
+            {user ? user.fullName : "Loading..."}
+          </p>
         </div>
 
         {isProfileDropdownOpen && (
@@ -117,6 +113,12 @@ const Menu = () => {
               backgroundColor: "#fff",
             }}
           >
+            {user && (
+              <p style={{ fontSize: "13px", color: "#666" }}>
+                {user.email}
+              </p>
+            )}
+
             <button
               onClick={handleLogout}
               style={{

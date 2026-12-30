@@ -1,13 +1,34 @@
-import React from "react";
+
+import React, { useState, useEffect, useContext } from "react";
 import { Link } from "react-router-dom";
+import api from "../api";
+import GeneralContext from "./GeneralContext";
 
 const Funds = () => {
+  const { fundsRefresh } = useContext(GeneralContext);
+  const [balance, setBalance] = useState(0);
+
+  useEffect(() => {
+    api.get("/funds")
+      .then((res) => {
+        setBalance(res.data.balance);
+      })
+      .catch((err) => {
+        console.log("Error fetching funds:", err);
+      });
+  }, [fundsRefresh]);
+
+  const formatAmount = (amount) =>
+    Number(amount).toLocaleString("en-IN", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+
   return (
     <>
       <div className="funds">
-        <p>Instant, zero-cost fund transfers with UPI </p>
+        <p>Virtual funds available in your Tradexa account</p>
         <button className="btn btn-green">Add funds</button>
-
         <button className="btn btn-blue">Withdraw</button>
       </div>
 
@@ -20,57 +41,56 @@ const Funds = () => {
           <div className="table">
             <div className="data">
               <p>Available margin</p>
-              <p className="imp colored">4,043.10</p>
+              <p className="imp colored">₹{formatAmount(balance)}</p>
             </div>
+
             <div className="data">
               <p>Used margin</p>
-              <p className="imp">3,757.30</p>
+              <p className="imp">₹0.00</p>
             </div>
+
             <div className="data">
               <p>Available cash</p>
-              <p className="imp">4,043.10</p>
+              <p className="imp">₹{formatAmount(balance)}</p>
             </div>
+
             <hr />
+
             <div className="data">
               <p>Opening Balance</p>
-              <p>4,043.10</p>
+              <p>₹50,000.00</p>
             </div>
-            <div className="data">
-              <p>Opening Balance</p>
-              <p>3736.40</p>
-            </div>
+
             <div className="data">
               <p>Payin</p>
-              <p>4064.00</p>
+              <p>₹0.00</p>
             </div>
+
             <div className="data">
               <p>SPAN</p>
-              <p>0.00</p>
+              <p>₹0.00</p>
             </div>
+
             <div className="data">
               <p>Delivery margin</p>
-              <p>0.00</p>
+              <p>₹0.00</p>
             </div>
+
             <div className="data">
               <p>Exposure</p>
-              <p>0.00</p>
+              <p>₹0.00</p>
             </div>
+
             <div className="data">
               <p>Options premium</p>
-              <p>0.00</p>
+              <p>₹0.00</p>
             </div>
+
             <hr />
-            <div className="data">
-              <p>Collateral (Liquid funds)</p>
-              <p>0.00</p>
-            </div>
-            <div className="data">
-              <p>Collateral (Equity)</p>
-              <p>0.00</p>
-            </div>
+
             <div className="data">
               <p>Total Collateral</p>
-              <p>0.00</p>
+              <p>₹0.00</p>
             </div>
           </div>
         </div>

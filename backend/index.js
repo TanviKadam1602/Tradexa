@@ -199,120 +199,174 @@ app.use(cookieParser());
 //   res.send("Done!");
 // });
 
-app.get("/allHoldings", async (req, res) => {
-  let allHoldings = await HoldingsModel.find({});
+app.get("/allHoldings", authMiddleware, async (req, res) => {
+  try {
+    let allHoldings = await HoldingsModel.find({
+      userId: req.user.id,
+    });
 
-  res.json(allHoldings);
+    res.json(allHoldings);
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({ message: "Error fetching holdings" });
+  }
 });
 
-app.get("/allPositions", async (req, res) => {
-  let allPositions = await PositionsModel.find({});
+app.get("/allPositions", authMiddleware, async (req, res) => {
+  try {
+    let allPositions = await PositionsModel.find({
+      userId: req.user.id,
+    });
 
-  res.json(allPositions);
+    res.json(allPositions);
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({ message: "Error fetching positions" });
+  }
 });
 
-app.post("/newOrder", async (req, res) => {
+
+
+app.post("/newOrder", authMiddleware, async (req, res) => {
   try {
     const { name, qty, price, mode } = req.body;
+    const userId = req.user.id;
 
-    // 1. Basic validation
-    if (!name || !qty || !price || !mode) {
+    // 1. Validate input
+    if (
+      !name ||
+      qty === undefined ||
+      price === undefined ||
+      !["BUY", "SELL"].includes(mode)
+    ) {
       return res.status(400).json({
-        message: "All fields are required",
+        message: "Invalid order details",
       });
     }
 
+    const quantity = Number(qty);
+    const stockPrice = Number(price);
+
     if (
-      qty <= 0 ||
-      price <= 0 ||
-      !Number.isFinite(Number(qty)) ||
-      !Number.isFinite(Number(price))
+      !Number.isFinite(quantity) ||
+      !Number.isFinite(stockPrice) ||
+      quantity <= 0 ||
+      stockPrice <= 0
     ) {
       return res.status(400).json({
         message: "Quantity and price must be positive numbers",
       });
     }
 
-    if (!["BUY", "SELL"].includes(mode)) {
-      return res.status(400).json({
-        message: "Invalid order mode",
+    // 2. Calculate transaction amount
+    const totalAmount = quantity * stockPrice;
+
+    // 3. Find logged-in user
+    const user = await UserModel.findById(userId);
+
+    if (!user) {
+      return res.status(404).json({
+        message: "User not found",
       });
     }
 
-    // 2. Find whether the stock already exists in holdings
-    let holding = await HoldingsModel.findOne({ name });
+    // 4. Find user's holding
+    let holding = await HoldingsModel.findOne({
+      name,
+      userId,
+    });
 
-    // 3. BUY logic
+    // 5. BUY logic
     if (mode === "BUY") {
+
+      // Check available balance
+      if (user.balance < totalAmount) {
+        return res.status(400).json({
+          message: `Insufficient funds. Available balance: ₹${user.balance}`,
+        });
+      }
+
       if (holding) {
-        // Calculate new average purchase price
-        const newQty = holding.qty + Number(qty);
+        const newQty = holding.qty + quantity;
 
         const newAvg =
-          (holding.qty * holding.avg + Number(qty) * Number(price)) / newQty;
+          (holding.qty * holding.avg + quantity * stockPrice) / newQty;
 
         holding.qty = newQty;
         holding.avg = newAvg;
-        holding.price = Number(price);
+        holding.price = stockPrice;
 
         await holding.save();
+
       } else {
-        // Create a new holding
         holding = new HoldingsModel({
           name,
-          qty: Number(qty),
-          avg: Number(price),
-          price: Number(price),
+          qty: quantity,
+          avg: stockPrice,
+          price: stockPrice,
           net: "0%",
           day: "0%",
+          userId,
         });
 
         await holding.save();
       }
+
+      // Deduct money after successful holding update
+      user.balance -= totalAmount;
+      await user.save();
     }
 
-    // 4. SELL logic
+    // 6. SELL logic
     else if (mode === "SELL") {
-      // Check whether stock exists
+
       if (!holding) {
         return res.status(400).json({
           message: "You do not own this stock",
         });
       }
 
-      // Check available quantity
-      if (Number(qty) > holding.qty) {
+      if (quantity > holding.qty) {
         return res.status(400).json({
           message: `Insufficient quantity. Available quantity: ${holding.qty}`,
         });
       }
 
-      holding.qty -= Number(qty);
-      holding.price = Number(price);
+      holding.qty -= quantity;
+      holding.price = stockPrice;
 
-      // Remove holding if all shares are sold
       if (holding.qty === 0) {
-        await HoldingsModel.deleteOne({ name });
+        await HoldingsModel.deleteOne({
+          name,
+          userId,
+        });
       } else {
         await holding.save();
       }
+
+      // Credit money after successful sale
+      user.balance += totalAmount;
+      await user.save();
     }
 
-    // 5. Save order in Orders collection
+    // 7. Save order
     const newOrder = new OrdersModel({
       name,
-      qty: Number(qty),
-      price: Number(price),
+      qty: quantity,
+      price: stockPrice,
       mode,
+      userId,
     });
 
     await newOrder.save();
 
     res.status(201).json({
       message: `${mode} order successful`,
+      balance: user.balance,
     });
+
   } catch (error) {
-    console.log(error);
+    console.log("Order error:", error);
 
     res.status(500).json({
       message: "Something went wrong while placing order",
@@ -320,11 +374,19 @@ app.post("/newOrder", async (req, res) => {
   }
 });
 
-app.get("/allOrders", async (req, res) => {
-  let allOrders = await OrdersModel.find({});
+app.get("/allOrders", authMiddleware, async (req, res) => {
+  try {
+    let allOrders = await OrdersModel.find({
+      userId: req.user.id,
+    });
 
-  res.json(allOrders);
+    res.json(allOrders);
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({ message: "Error fetching orders" });
+  }
 });
+
 
 app.post("/signup", async (req, res) => {
   try {
@@ -354,13 +416,49 @@ app.post("/signup", async (req, res) => {
       fullName,
       email,
       password: hashedPassword,
+      balance: 50000,
     });
 
     await newUser.save();
 
+    // Fetch initial holdings (template data)
+    const initialHoldings = await HoldingsModel.find({
+      userId: { $exists: false },
+    }).lean();
+
+    // Create independent holdings for this user
+    const userHoldings = initialHoldings.map(
+      ({ _id, ...holding }) => ({
+        ...holding,
+        userId: newUser._id,
+      })
+    );
+
+    if (userHoldings.length > 0) {
+      await HoldingsModel.insertMany(userHoldings);
+    }
+
+    // Fetch initial positions (template data)
+    const initialPositions = await PositionsModel.find({
+      userId: { $exists: false },
+    }).lean();
+
+    // Create independent positions for this user
+    const userPositions = initialPositions.map(
+      ({ _id, ...position }) => ({
+        ...position,
+        userId: newUser._id,
+      })
+    );
+
+    if (userPositions.length > 0) {
+      await PositionsModel.insertMany(userPositions);
+    }
+
     res.status(201).json({
       message: "User registered successfully",
     });
+
   } catch (error) {
     console.log("Signup error:", error);
 
@@ -369,6 +467,7 @@ app.post("/signup", async (req, res) => {
     });
   }
 });
+
 
 app.post("/login", async (req, res) => {
   try {
@@ -424,12 +523,35 @@ app.post("/login", async (req, res) => {
   }
 });
 
-app.get("/profile", authMiddleware, (req, res) => {
-  res.status(200).json({
-    message: "Authenticated successfully",
-    user: req.user,
-  });
+
+app.get("/profile", authMiddleware, async (req, res) => {
+  try {
+    const user = await UserModel.findById(req.user.id)
+      .select("fullName email");
+
+    if (!user) {
+      return res.status(404).json({
+        message: "User not found",
+      });
+    }
+
+    res.status(200).json({
+      message: "Authenticated successfully",
+      user: {
+        fullName: user.fullName,
+        email: user.email,
+      },
+    });
+
+  } catch (error) {
+    console.log("Profile error:", error);
+
+    res.status(500).json({
+      message: "Error fetching profile",
+    });
+  }
 });
+
 
 app.post("/logout", (req, res) => {
     res.clearCookie("token", {
@@ -441,6 +563,28 @@ app.post("/logout", (req, res) => {
     res.status(200).json({
         message: "Logged out successfully",
     });
+});
+
+app.get("/funds", authMiddleware, async (req, res) => {
+  try {
+    const user = await UserModel.findById(req.user.id);
+
+    if (!user) {
+      return res.status(404).json({
+        message: "User not found",
+      });
+    }
+
+    res.status(200).json({
+      balance: user.balance,
+    });
+  } catch (error) {
+    console.log("Funds error:", error);
+
+    res.status(500).json({
+      message: "Error fetching funds",
+    });
+  }
 });
 
 app.listen(PORT, () => {

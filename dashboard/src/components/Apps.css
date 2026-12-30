@@ -1,0 +1,127 @@
+
+.apps-page {
+  padding: 20px;
+}
+
+.apps-heading h2 {
+  margin-bottom: 5px;
+}
+
+.apps-heading p {
+  color: #7c7c7c;
+  margin-bottom: 25px;
+}
+
+.sip-card {
+  background: white;
+  border: 1px solid #e5e5e5;
+  border-radius: 12px;
+  padding: 25px;
+  max-width: 850px;
+}
+
+.sip-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 30px;
+}
+
+.sip-header h3 {
+  margin-bottom: 5px;
+}
+
+.sip-header p {
+  color: #888;
+  margin: 0;
+}
+
+.sip-icon {
+  background: #e8f5ee;
+  color: #387ed1;
+  padding: 15px;
+  border-radius: 10px;
+  font-size: 22px;
+}
+
+.sip-content {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 35px;
+}
+
+.sip-inputs {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.sip-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sip-field label {
+  font-size: 14px;
+  color: #555;
+}
+
+.sip-field input {
+  padding: 12px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  font-size: 15px;
+  width: 100%;
+}
+
+.sip-field input:focus {
+  outline: none;
+  border-color: #387ed1;
+}
+
+.sip-results {
+  background: #f5f8fc;
+  padding: 22px;
+  border-radius: 10px;
+}
+
+.result-heading {
+  color: #777;
+  font-size: 14px;
+}
+
+.sip-results h2 {
+  color: #387ed1;
+  margin: 12px 0 25px;
+  font-size: 27px;
+}
+
+.result-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 0;
+  border-bottom: 1px solid #e5e5e5;
+  font-size: 14px;
+}
+
+.profit {
+  color: #16a34a;
+}
+
+.sip-disclaimer {
+  color: #888;
+  font-size: 12px;
+  margin-top: 22px;
+}
+
+@media (max-width: 650px) {
+  .sip-content {
+    grid-template-columns: 1fr;
+  }
+
+  .sip-card {
+    padding: 18px;
+  }
+}

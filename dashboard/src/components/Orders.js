@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
+import api from "../api";
 
 import "./Orders.css";
 
@@ -9,8 +10,7 @@ const Orders = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    axios
-      .get("http://localhost:3002/allOrders")
+    api.get("/allOrders")
       .then((res) => {
         setAllOrders(res.data);
         setLoading(false);
