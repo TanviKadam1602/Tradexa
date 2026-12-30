@@ -22,9 +22,15 @@ const uri = process.env.MONGO_URL;
 const app = express();
 
 app.use(cors({
-    origin: ["http://localhost:3000", "http://localhost:3001"],
+    origin: [
+        "http://localhost:3000",
+        "http://localhost:3001",
+        "https://tradexa-frontend-vcx4.onrender.com",
+        "https://tradexa-dashboard-554v.onrender.com"
+    ],
     credentials: true,
 }));
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(bodyParser.json());
